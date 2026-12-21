@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reimbursed Target Detection Nomogram</title>
+<style>
+:root{
+  --blue:#1f5fbf;
+  --blue-dark:#153f7a;
+  --blue-light:#eef5ff;
+  --text:#172033;
+  --muted:#667085;
+  --line:#d9e2ef;
+  --bg:#ffffff;
+  --panel:#fbfdff;
+  --good:#0a7f5a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff;color:var(--text);font-family:Arial,"Helvetica Neue","Microsoft YaHei","PingFang SC",sans-serif}
+body{min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:34px 22px 46px}
+.header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;border-bottom:2px solid var(--blue);padding-bottom:18px;margin-bottom:26px}
+h1{font-size:30px;line-height:1.25;margin:0 0 8px;color:var(--blue-dark);font-weight:750}
+.subtitle{color:var(--muted);font-size:14px;line-height:1.6}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:24px}
+.card{border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 4px 18px rgba(21,63,122,.06);padding:22px}
+.card h2{font-size:18px;margin:0 0 18px;color:var(--blue-dark)}
+.field{margin-bottom:17px}
+label{display:block;font-weight:700;margin-bottom:7px;font-size:14px}
+.hint{font-size:12px;color:var(--muted);margin-top:5px}
+input[type="number"],select{
+  width:100%;height:44px;border:1px solid #bac8d9;border-radius:10px;background:white;
+  padding:0 12px;font-size:15px;color:var(--text);outline:none
+}
+input[type="number"]:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,95,191,.10)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+button{border:0;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:white}
+.secondary{background:#eef2f7;color:#344054}
+.print{background:white;color:var(--blue-dark);border:1px solid var(--line)}
+.result{display:flex;flex-direction:column;min-height:310px}
+.result-main{background:linear-gradient(180deg,#f7fbff,#fff);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px}
+.result-label{font-size:13px;color:var(--muted);margin-bottom:7px}
+.prob{font-size:46px;font-weight:800;letter-spacing:-1px;color:var(--blue-dark);line-height:1.05}
+.lp{margin-top:8px;color:var(--muted);font-size:13px}
+.bar{height:12px;background:#e9eef5;border-radius:999px;overflow:hidden;margin-top:18px}
+.bar > div{height:100%;width:0;background:linear-gradient(90deg,#78aaf5,#1f5fbf);transition:width .35s ease;border-radius:999px}
+.note{font-size:13px;color:#475467;line-height:1.65}
+.refbox{background:#f8fafc;border-left:4px solid var(--blue);padding:12px 14px;border-radius:8px;margin-top:auto;font-size:12.5px;color:#475467;line-height:1.65}
+.details{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+summary{font-weight:700;color:var(--blue-dark);cursor:pointer}
+.formula{margin-top:12px;background:#f8fafc;border-radius:10px;padding:14px;overflow:auto;font-family:Consolas,Monaco,monospace;font-size:13px;line-height:1.8;white-space:pre-wrap}
+.footer{margin-top:24px;font-size:12px;color:#7a8699;line-height:1.7}
+.alert{display:none;background:#fff4f2;color:#b42318;border:1px solid #fecdca;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.header{flex-direction:column}.prob{font-size:40px}}
+@media print{
+  .actions{display:none!important}
+  body{background:white}
+  .wrap{max-width:none;padding:15px}
+  .card{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>Reimbursed Target Detection Nomogram</h1>
+      <div class="subtitle">Individualized probability prediction based on clinical characteristics</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Patient information</h2>
+      <div id="alert" class="alert"></div>
+
+      <div class="field">
+        <label for="age">Age (years)</label>
+        <input id="age" type="number" inputmode="decimal" min="1" max="120" step="1" placeholder="e.g., 66">
+        <div class="hint">Age is entered as a continuous predictor.</div>
+      </div>
+
+      <div class="field">
+        <label for="sex">Sex</label>
+        <select id="sex">
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="smoking">Smoking history</label>
+        <select id="smoking">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="stage">Clinical stage</label>
+        <select id="stage">
+          <option value="I-III">Stage I–III</option>
+          <option value="IV">Stage IV</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="pathology">Pathology type</label>
+        <select id="pathology">
+          <option value="Adenocarcinoma">Adenocarcinoma</option>
+          <option value="Squamous cell carcinoma">Squamous cell carcinoma</option>
+          <option value="Small cell lung cancer">Small cell lung cancer</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button class="primary" onclick="calculate()">Calculate probability</button>
+        <button class="secondary" onclick="resetForm()">Reset</button>
+        <button class="print" onclick="window.print()">Print / Save as PDF</button>
+      </div>
+    </section>
+
+    <section class="card result">
+      <h2>Prediction result</h2>
+      <div class="result-main">
+        <div class="result-label">Predicted probability of Reimbursed target detection</div>
+        <div id="prob" class="prob">—</div>
+        <div id="lp" class="lp"></div>
+        <div class="bar"><div id="barFill"></div></div>
+      </div>
+      <div id="resultText" class="note">Enter patient information and click “Calculate probability”.</div>
+      <div class="refbox">
+        <b>Important:</b> this tool outputs a continuous predicted probability, not a molecular test result. It is intended for research or clinical decision support and should not replace NGS or other guideline-recommended molecular testing, nor be used as the sole basis for treatment decisions.
+      </div>
+    </section>
+  </div>
+
+  <div class="details">
+    <details>
+      <summary>View model equation and reference categories</summary>
+      <div class="formula">logit(P) =
+  1.858559616
+  - 0.012713259 × Age
+  + 1.008530517 × I(Female)
+  - 0.763412856 × I(Smoking = Yes)
+  + 0.255736738 × I(Stage = IV)
+  - 3.181317556 × I(Pathology = Squamous cell carcinoma)
+  - 1.728506842 × I(Pathology = Small cell lung cancer)
+  - 1.984827462 × I(Pathology = Other)
+
+P = 1 / [1 + exp(-logit(P))]
+
+Reference categories:
+Sex = Male
+Smoking history = No
+Clinical stage = I–III
+Pathology = Adenocarcinoma</div>
+    </details>
+  </div>
+
+  <div class="footer">
+    This calculator is intended to support assessment of the probability of Reimbursed target detection. Predictions should be interpreted together with clinical information and guideline-recommended molecular testing.
+  </div>
+</div>
+
+<script>
+window.MSG_INVALID_AGE = "Please enter a valid age (1–120 years).";
+window.MSG_LP = "Linear predictor LP =";
+window.MSG_RESULT_PREFIX = "Using the frozen development model, the predicted probability of Reimbursed target detection is";
+window.MSG_RESULT_SUFFIX = ".";
+window.MSG_WAITING = "Enter patient information and click “Calculate probability”.";
+
+const B = {"Intercept": 1.8585596160482343, "Age": -0.012713258799910455, "SexFemale": 1.0085305169045362, "SmokingYes": -0.763412855848329, "StageIV": 0.2557367375605589, "PathSquamous": -3.1813175561990414, "PathSCLC": -1.7285068420033494, "PathOther": -1.984827462309321};
+function logistic(x) {
+  if (x >= 0) {
+    const z = Math.exp(-x);
+    return 1 / (1 + z);
+  } else {
+    const z = Math.exp(x);
+    return z / (1 + z);
+  }
+}
+function calculate() {
+  const alertBox = document.getElementById('alert');
+  alertBox.style.display = 'none';
+  const age = Number(document.getElementById('age').value);
+  if (!Number.isFinite(age) || age <= 0 || age > 120) {
+    alertBox.textContent = window.MSG_INVALID_AGE;
+    alertBox.style.display = 'block';
+    return;
+  }
+  const sex = document.getElementById('sex').value;
+  const smoking = document.getElementById('smoking').value;
+  const stage = document.getElementById('stage').value;
+  const pathology = document.getElementById('pathology').value;
+
+  let lp = B.Intercept + B.Age * age;
+  if (sex === 'Female') lp += B.SexFemale;
+  if (smoking === 'Yes') lp += B.SmokingYes;
+  if (stage === 'IV') lp += B.StageIV;
+  if (pathology === 'Squamous cell carcinoma') lp += B.PathSquamous;
+  if (pathology === 'Small cell lung cancer') lp += B.PathSCLC;
+  if (pathology === 'Other') lp += B.PathOther;
+
+  const p = logistic(lp);
+  document.getElementById('prob').textContent = (p * 100).toFixed(1) + '%';
+  document.getElementById('lp').textContent = window.MSG_LP + ' ' + lp.toFixed(4);
+  document.getElementById('barFill').style.width = (p * 100).toFixed(1) + '%';
+  document.getElementById('resultText').textContent =
+    window.MSG_RESULT_PREFIX + ' ' + (p * 100).toFixed(1) + '%' + window.MSG_RESULT_SUFFIX;
+}
+function resetForm() {
+  document.getElementById('age').value = '';
+  document.getElementById('sex').value = 'Male';
+  document.getElementById('smoking').value = 'No';
+  document.getElementById('stage').value = 'I-III';
+  document.getElementById('pathology').value = 'Adenocarcinoma';
+  document.getElementById('prob').textContent = '—';
+  document.getElementById('lp').textContent = '';
+  document.getElementById('barFill').style.width = '0%';
+  document.getElementById('resultText').textContent = window.MSG_WAITING;
+  document.getElementById('alert').style.display = 'none';
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') calculate();
+});
+
+</script>
+</body>
+</html>
